@@ -1,16 +1,23 @@
-const { Resvg } = require("/tmp/node_modules/@resvg/resvg-js");
 const fs = require("fs");
 const path = require("path");
 
-const FONT_DIR = "/tmp/fonts";
-const BANNER_DIR = path.resolve(__dirname, "../assets/linkedin-banner");
-const LOGO_DIR = path.resolve(__dirname, "../assets/logo-exports");
+let Resvg;
+try {
+  ({ Resvg } = require(path.resolve(__dirname, "../../mcp/infra/card-renderer/node_modules/@resvg/resvg-js")));
+} catch (_) {
+  ({ Resvg } = require("@resvg/resvg-js"));
+}
+
+const FONT_DIR = path.resolve(__dirname, "../../mcp/infra/card-renderer/fonts");
+const ASSETS_DIR = path.resolve(__dirname, "../assets");
+const BANNER_DIR = path.resolve(ASSETS_DIR, "linkedin-banner");
+const LOGO_DIR = path.resolve(ASSETS_DIR, "logo-exports");
 
 // Read Brand Marks
-const brandMarkFooterSvg = fs.readFileSync("assets/brand-mark-footer.svg", "utf8");
+const brandMarkFooterSvg = fs.readFileSync(path.join(ASSETS_DIR, "brand-mark-footer.svg"), "utf8");
 const brandMarkFooterB64 = Buffer.from(brandMarkFooterSvg).toString("base64");
 
-const brandMarkHeaderSvg = fs.readFileSync("assets/brand-mark-header.svg", "utf8");
+const brandMarkHeaderSvg = fs.readFileSync(path.join(ASSETS_DIR, "brand-mark-header.svg"), "utf8");
 const brandMarkHeaderB64 = Buffer.from(brandMarkHeaderSvg).toString("base64");
 
 function exportBanner(filename, svg) {
@@ -18,13 +25,13 @@ function exportBanner(filename, svg) {
 
   const r1 = new Resvg(svg, {
     fitTo: { mode: "width", value: 1128 },
-    font: { fontDirs: [FONT_DIR], loadSystemFonts: true, defaultFontFamily: "Plus Jakarta Sans" }
+    font: { fontDirs: [FONT_DIR], loadSystemFonts: false, defaultFontFamily: "Plus Jakarta Sans" }
   });
   fs.writeFileSync(path.join(BANNER_DIR, `${filename}-1128x191.png`), r1.render().asPng());
 
   const r2 = new Resvg(svg, {
     fitTo: { mode: "width", value: 2256 },
-    font: { fontDirs: [FONT_DIR], loadSystemFonts: true, defaultFontFamily: "Plus Jakarta Sans" }
+    font: { fontDirs: [FONT_DIR], loadSystemFonts: false, defaultFontFamily: "Plus Jakarta Sans" }
   });
   fs.writeFileSync(path.join(BANNER_DIR, `${filename}-2256x382-retina.png`), r2.render().asPng());
 
@@ -66,12 +73,12 @@ const bannerRightEnd = `<svg xmlns="http://www.w3.org/2000/svg" width="1128" hei
 
     <!-- Row 2: Tagline -->
     <text x="0" y="114" text-anchor="end" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="16.5" font-weight="600" fill="#FFFFFF">
-      Slimme automatisering, websites en dashboards, <tspan fill="#FF6A2B">in eigen beheer.</tspan>
+      Praktische AI &amp; automatisering, <tspan fill="#FF6A2B">maatwerksoftware &amp; websites.</tspan>
     </text>
 
     <!-- Row 3: Subtitle & URL -->
     <text x="0" y="146" text-anchor="end" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13" font-weight="500" fill="#9FB7D4">
-      Digital Partner voor Ondernemers &amp; MKB  •  <tspan fill="#FF8D54" font-weight="600">bruggemandigital.nl</tspan>
+      Voor Nederlandse ondernemers &amp; MKB  •  <tspan fill="#FF8D54" font-weight="600">bruggemandigital.nl</tspan>
     </text>
 
   </g>
@@ -97,8 +104,8 @@ const bannerRightBlock = `<svg xmlns="http://www.w3.org/2000/svg" width="1128" h
   <rect width="1128" height="191" fill="url(#navGradB)"/>
   <rect width="1128" height="191" fill="url(#rightGlowB)"/>
 
-  <!-- Left-aligned in right half: Starts comfortably at X=540 -->
-  <g transform="translate(540, 0)">
+  <!-- Left-aligned in right half: Starts comfortably at X=490 -->
+  <g transform="translate(490, 0)">
     
     <!-- Row 1: Brand Mark + Name -->
     <g transform="translate(0, 44)">
@@ -110,12 +117,12 @@ const bannerRightBlock = `<svg xmlns="http://www.w3.org/2000/svg" width="1128" h
 
     <!-- Row 2: Tagline -->
     <text x="0" y="114" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="16.5" font-weight="600" fill="#FFFFFF">
-      Slimme automatisering, websites en dashboards, <tspan fill="#FF6A2B">in eigen beheer.</tspan>
+      Praktische AI &amp; automatisering, <tspan fill="#FF6A2B">maatwerksoftware &amp; websites.</tspan>
     </text>
 
     <!-- Row 3: Subtitle & URL -->
     <text x="0" y="146" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13" font-weight="500" fill="#9FB7D4">
-      Digital Partner voor Ondernemers &amp; MKB  •  <tspan fill="#FF8D54" font-weight="600">bruggemandigital.nl</tspan>
+      Voor Nederlandse ondernemers &amp; MKB  •  <tspan fill="#FF8D54" font-weight="600">bruggemandigital.nl</tspan>
     </text>
 
   </g>
@@ -135,18 +142,18 @@ const bannerRightCompact = `<svg xmlns="http://www.w3.org/2000/svg" width="1128"
 
   <rect width="1128" height="191" fill="url(#navGradC)"/>
 
-  <g transform="translate(560, 0)">
+  <g transform="translate(490, 0)">
     <!-- Row 1: Brand Mark + Name -->
     <g transform="translate(0, 60)">
       <image href="data:image/svg+xml;base64,${brandMarkFooterB64}" x="0" y="0" width="38" height="38"/>
       <text x="50" y="29" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="32" font-weight="800" fill="#FFFFFF">
-        Bruggeman <tspan font-weight="300" fill="#E2E8F0">Digital</tspan><tspan fill="#FF6A2B">.</tspan>
+        Bruggeman <tspan font-weight="400" fill="#E2E8F0">Digital</tspan><tspan fill="#FF6A2B">.</tspan>
       </text>
     </g>
 
     <!-- Row 2: Subtitle -->
-    <text x="0" y="130" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="15" font-weight="500" fill="#9FB7D4">
-      Digital Partner voor Ondernemers &amp; MKB  •  <tspan fill="#FF8D54" font-weight="600">bruggemandigital.nl</tspan>
+    <text x="0" y="130" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="14.5" font-weight="500" fill="#9FB7D4">
+      Praktische AI &amp; automatisering voor ondernemers &amp; MKB  •  <tspan fill="#FF8D54" font-weight="600">bruggemandigital.nl</tspan>
     </text>
   </g>
 </svg>`;
@@ -186,14 +193,14 @@ function exportLogo(name, svg, width = 600) {
   // 1x PNG (600x150)
   const r1 = new Resvg(svg, {
     fitTo: { mode: "width", value: width },
-    font: { fontDirs: [FONT_DIR], loadSystemFonts: true, defaultFontFamily: "Plus Jakarta Sans" }
+    font: { fontDirs: [FONT_DIR], loadSystemFonts: false, defaultFontFamily: "Plus Jakarta Sans" }
   });
   fs.writeFileSync(path.join(LOGO_DIR, `${name}.png`), r1.render().asPng());
 
   // 2x Retina PNG (1200x300)
   const r2 = new Resvg(svg, {
     fitTo: { mode: "width", value: width * 2 },
-    font: { fontDirs: [FONT_DIR], loadSystemFonts: true, defaultFontFamily: "Plus Jakarta Sans" }
+    font: { fontDirs: [FONT_DIR], loadSystemFonts: false, defaultFontFamily: "Plus Jakarta Sans" }
   });
   fs.writeFileSync(path.join(LOGO_DIR, `${name}-2x.png`), r2.render().asPng());
 

@@ -15,6 +15,53 @@ document.addEventListener('DOMContentLoaded', () => {
       .replace(/'/g, '&#39;');
   }
 
+  function getCombinedQueryParams() {
+    const merged = new URLSearchParams(window.location.search || '');
+    const rawHash = window.location.hash || '';
+    const qIdx = rawHash.indexOf('?');
+    if (qIdx !== -1) {
+      const hashParams = new URLSearchParams(rawHash.slice(qIdx + 1));
+      hashParams.forEach((value, key) => {
+        if (!merged.has(key)) merged.set(key, value);
+      });
+    }
+    return merged;
+  }
+
+  function safeResolveHashTarget(rawHash) {
+    const cleanHash = String(rawHash || '').split('?')[0].trim();
+    if (!/^#[A-Za-z][A-Za-z0-9_-]*$/.test(cleanHash)) return null;
+    try {
+      return document.querySelector(cleanHash);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function captureAttribution() {
+    const params = getCombinedQueryParams();
+    const readParam = (key) => (params.get(key) || '').trim().slice(0, 100);
+    let referrerHost = '';
+    if (document.referrer) {
+      try {
+        const host = new URL(document.referrer).hostname.toLowerCase();
+        if (host && !/(^|\.)bruggemandigital\.nl$/i.test(host)) {
+          referrerHost = host.slice(0, 100);
+        }
+      } catch (_) {}
+    }
+    return {
+      utmSource: readParam('utm_source'),
+      utmMedium: readParam('utm_medium'),
+      utmCampaign: readParam('utm_campaign'),
+      utmContent: readParam('utm_content'),
+      referrer: referrerHost,
+    };
+  }
+
+  // Zero-cookie, in-memory attribution captured on initial page load
+  const attribution = captureAttribution();
+
   // 1. Mobile Navigation Toggle & Escape Handling
   const mobileBtn = document.getElementById('mobile-menu-btn');
   const mobileMenu = document.getElementById('mobile-menu');
@@ -94,13 +141,14 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const targetEl = document.querySelector(hash);
+    const targetEl = safeResolveHashTarget(hash);
     if (targetEl) {
+      const cleanHash = '#' + targetEl.id;
       const rect = targetEl.getBoundingClientRect();
       const targetTop = rect.top + window.pageYOffset - HEADER_OFFSET;
       window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
       if (updateHistory && history.pushState) {
-        history.pushState(null, '', hash);
+        history.pushState(null, '', cleanHash);
       }
     }
   }
@@ -115,7 +163,7 @@ document.addEventListener('DOMContentLoaded', () => {
         setMobileMenuOpen(false);
       }
 
-      if (href === '#' || href === '#top' || document.querySelector(href)) {
+      if (href === '#' || href === '#top' || safeResolveHashTarget(href)) {
         e.preventDefault();
         scrollToHash(href, true);
       }
@@ -153,7 +201,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   if (subjectSelect) {
-    const params = new URLSearchParams(window.location.search);
+    const params = getCombinedQueryParams();
     const pakketParam = params.get('pakket');
     const pakketAliasMap = {
       ai: 'AI & automatisering',
@@ -198,8 +246,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Ensure initial URL hash lands accurately below sticky header
-  if (window.location.hash && document.querySelector(window.location.hash)) {
+  // Ensure initial URL hash lands accurately below sticky header (safe against #section?utm=...)
+  if (window.location.hash && safeResolveHashTarget(window.location.hash)) {
     setTimeout(() => {
       scrollToHash(window.location.hash, false);
     }, 60);
@@ -247,7 +295,8 @@ document.addEventListener('DOMContentLoaded', () => {
       // Dynamic email subject so each lead lands in its own Gmail thread
       const hiddenSubject = form.querySelector('input[name="subject"]');
       if (hiddenSubject) {
-        hiddenSubject.value = `Nieuwe aanvraag (${naam || email || 'bezoeker'}): ${onderwerp || 'Contact'}`;
+        const sourceTag = attribution.utmSource ? ` via ${attribution.utmSource}` : '';
+        hiddenSubject.value = `Nieuwe aanvraag (${naam || email || 'bezoeker'}${sourceTag}): ${onderwerp || 'Contact'}`;
       }
 
       const controller = new AbortController();
@@ -255,6 +304,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
       try {
         const formData = new FormData(form);
+        if (attribution.utmSource) formData.append('Bron_UTM_Source', attribution.utmSource);
+        if (attribution.utmMedium) formData.append('Bron_UTM_Medium', attribution.utmMedium);
+        if (attribution.utmCampaign) formData.append('Bron_UTM_Campaign', attribution.utmCampaign);
+        if (attribution.utmContent) formData.append('Bron_UTM_Content', attribution.utmContent);
+        if (attribution.referrer) formData.append('Bron_Referrer', attribution.referrer);
         const json = JSON.stringify(Object.fromEntries(formData));
         const res = await fetch('https://api.web3forms.com/submit', {
           method: 'POST',
@@ -301,6 +355,7 @@ document.addEventListener('DOMContentLoaded', () => {
         console.warn('Formulier submit fallback geactiveerd:', err);
 
         // Pre-fill WhatsApp message text
+        const sourceLine = attribution.utmSource || attribution.referrer || '';
         const waText = encodeURIComponent(
           `Hallo Sander,\n\nIk stuur een bericht via je website (Bruggeman Digital):\n` +
           `• Naam: ${naam}\n` +
@@ -308,13 +363,16 @@ document.addEventListener('DOMContentLoaded', () => {
           `• E-mail: ${email}\n` +
           (telefoon ? `• Telefoon: ${telefoon}\n` : '') +
           `• Onderwerp: ${onderwerp}\n` +
+          (sourceLine ? `• Bron: ${sourceLine}\n` : '') +
           (bericht ? `\nToelichting:\n${bericht}` : '')
         );
 
         // Pre-fill Mailto link
         const mailSubject = encodeURIComponent(`Nieuwe aanvraag via website: ${onderwerp || naam}`);
         const mailBody = encodeURIComponent(
-          `Naam: ${naam}\nBedrijf: ${bedrijf}\nE-mail: ${email}\nTelefoon: ${telefoon}\nOnderwerp: ${onderwerp}\n\nToelichting:\n${bericht}`
+          `Naam: ${naam}\nBedrijf: ${bedrijf}\nE-mail: ${email}\nTelefoon: ${telefoon}\nOnderwerp: ${onderwerp}\n` +
+          (sourceLine ? `Bron: ${sourceLine}\n` : '') +
+          `\nToelichting:\n${bericht}`
         );
 
         // Reset submit button

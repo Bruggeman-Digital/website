@@ -15,8 +15,8 @@
   <rect width="1128" height="191" fill="url(#navGradB)"/>
   <rect width="1128" height="191" fill="url(#rightGlowB)"/>
 
-  <!-- Left-aligned in right half: Starts comfortably at X=540 -->
-  <g transform="translate(540, 0)">
+  <!-- Left-aligned in right half: Starts comfortably at X=490 -->
+  <g transform="translate(490, 0)">
     
     <!-- Row 1: Brand Mark + Name -->
     <g transform="translate(0, 44)">
@@ -28,12 +28,12 @@
 
     <!-- Row 2: Tagline -->
     <text x="0" y="114" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="16.5" font-weight="600" fill="#FFFFFF">
-      Slimme automatisering, websites en dashboards, <tspan fill="#FF6A2B">in eigen beheer.</tspan>
+      Praktische AI &amp; automatisering, <tspan fill="#FF6A2B">maatwerksoftware &amp; websites.</tspan>
     </text>
 
     <!-- Row 3: Subtitle & URL -->
     <text x="0" y="146" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="13" font-weight="500" fill="#9FB7D4">
-      Digital Partner voor Ondernemers &amp; MKB  •  <tspan fill="#FF8D54" font-weight="600">bruggemandigital.nl</tspan>
+      Voor Nederlandse ondernemers &amp; MKB  •  <tspan fill="#FF8D54" font-weight="600">bruggemandigital.nl</tspan>
     </text>
 
   </g>
